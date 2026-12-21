@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - recovery/audit-and-integration-20261221
-    paths:
-      - '.github/workflows/fix-monkey-greedy.yml'
   workflow_dispatch:
 
 permissions:
