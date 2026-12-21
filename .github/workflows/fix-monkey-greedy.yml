@@ -37,14 +37,14 @@ jobs:
           if start_fn < 0:
               raise SystemExit("newRound() not found; refusing to modify archive")
           start = source.find(' bets.length=0;update();currentRoundId=null;currentBetVersion=0;phase="opening";', start_fn)
-          second_round = source.find('  $("#round").textContent=String(Number($("#round").textContent||0)+1);', start)
-          if start < 0 or second_round < 0:
+          duration_pos = source.find("let duration=TIMING.betting*1000;", start)
+          if start < 0 or duration_pos < 0:
               raise SystemExit("Expected newRound timer/demo block not found; refusing to modify archive")
-          old_block = source[start:second_round]
+          old_block = source[start:duration_pos]
           if 'DEMO BETTING' not in old_block or 'let lastLeft=-1' not in old_block or 'return;' not in old_block:
               raise SystemExit("Unexpected block contents; refusing to modify archive")
-          replacement = ' bets.length=0;update();currentRoundId=null;currentBetVersion=0;phase="opening";$("#wheel").classList.remove("spinning");\n'
-          source = source[:start] + replacement + source[second_round:]
+          replacement = ' bets.length=0;update();currentRoundId=null;currentBetVersion=0;phase="opening";$("#wheel").classList.remove("spinning");\n  $("#round").textContent=String(Number($("#round").textContent||0)+1);\n  '
+          source = source[:start] + replacement + source[duration_pos:]
           target.write_text(source)
           with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
               for p in sorted(work.rglob("*")):
