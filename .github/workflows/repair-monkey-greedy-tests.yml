@@ -48,10 +48,17 @@ jobs:
           if source.count(old)!=1:
               raise SystemExit("Expected exactly one camelCase fixture row; refusing to patch")
           testfile.write_text(source.replace(old,new))
+          rulesfile=work/"Game-sharika1-monkey-greedy/engine/game-rules.mjs"
+          rules=rulesfile.read_text()
+          formula="Math.floor((0.99 / u) * 100) / 100"
+          fixed="Math.floor((0.99 / u) * 100 + 1e-9) / 100"
+          if rules.count(formula)!=1:
+              raise SystemExit("Expected one crash multiplier rounding formula; refusing to patch")
+          rulesfile.write_text(rules.replace(formula,fixed))
           with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
               for p in sorted(work.rglob("*")):
                   if p.is_file(): z.write(p,p.relative_to(work).as_posix())
-          print("Updated test fixture to match the D1 adapter's decoded snake_case row.")
+          print("Fixed D1-shaped settlement fixture and crash multiplier floating-point rounding.")
           PY
       - name: Verify ZIP, all JavaScript syntax, and core game tests
         shell: bash
