@@ -1,0 +1,61 @@
+name: Recovery archive audit
+
+on:
+  push:
+    branches:
+      - recovery/audit-and-integration-20261221
+    paths:
+      - 'Game-sharika1-monkey-greedy.zip'
+      - '.github/workflows/recovery-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout recovery branch
+        uses: actions/checkout@v4
+      - name: Extract and inventory archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p audit-work
+          unzip -t Game-sharika1-monkey-greedy.zip
+          unzip -q Game-sharika1-monkey-greedy.zip -d audit-work
+          echo "## Archive inventory" >> "$GITHUB_STEP_SUMMARY"
+          find audit-work -type f | sort | tee /tmp/files.txt
+          echo "- Files: $(wc -l < /tmp/files.txt)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Total bytes: $(du -sb audit-work | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t jsfiles < <(find audit-work -type f \( -name '*.js' -o -name '*.mjs' \))
+          printf 'Checking %s JavaScript files\n' "${#jsfiles[@]}"
+          for file in "${jsfiles[@]}"; do
+            node --check "$file"
+          done
+      - name: Run Node test suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t tests < <(find audit-work -type f \( -name '*.test.js' -o -name '*.test.mjs' \))
+          if [ "${#tests[@]}" -eq 0 ]; then
+            echo "No Node tests found" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          node --test "${tests[@]}" | tee test-results.txt
+          echo '## Node test output' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 35 test-results.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monkey-greedy-recovery-audit
+          path: |
+            test-results.txt
+            /tmp/files.txt
+          if-no-files-found: warn
