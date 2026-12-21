@@ -1,9 +1,6 @@
 name: Fix Monkey Greedy duplicate timer declaration
 
 on:
-  push:
-    branches:
-      - recovery/audit-and-integration-20261221
   workflow_dispatch:
 
 permissions:
