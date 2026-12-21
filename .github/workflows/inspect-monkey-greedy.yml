@@ -1,0 +1,29 @@
+name: Inspect Monkey Greedy syntax failure
+
+on:
+  push:
+    branches:
+      - recovery/audit-and-integration-20261221
+    paths:
+      - '.github/workflows/inspect-monkey-greedy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract source and inspect duplicate declaration
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p inspect
+          unzip -q Game-sharika1-monkey-greedy.zip -d inspect
+          target="inspect/Game-sharika1-monkey-greedy/public/games/monkey-greedy/game.js"
+          echo "### All lastLeft declarations"
+          grep -n -C 12 'lastLeft' "$target"
+          echo "### Surrounding timer logic"
+          sed -n '125,170p' "$target"
