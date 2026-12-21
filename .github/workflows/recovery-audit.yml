@@ -29,6 +29,14 @@ jobs:
           find audit-work -type f | sort | tee /tmp/files.txt
           echo "- Files: $(wc -l < /tmp/files.txt)" >> "$GITHUB_STEP_SUMMARY"
           echo "- Total bytes: $(du -sb audit-work | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Diagnose Monkey Greedy syntax failure
+        shell: bash
+        run: |
+          set -euo pipefail
+          target="audit-work/Game-sharika1-monkey-greedy/public/games/monkey-greedy/game.js"
+          echo "## Duplicate timer declaration context" >> "$GITHUB_STEP_SUMMARY"
+          grep -n -C 8 'lastLeft' "$target" | tee /tmp/last-left-context.txt
+          cat /tmp/last-left-context.txt >> "$GITHUB_STEP_SUMMARY"
       - name: Check JavaScript syntax
         shell: bash
         run: |
@@ -58,4 +66,5 @@ jobs:
           path: |
             test-results.txt
             /tmp/files.txt
+            /tmp/last-left-context.txt
           if-no-files-found: warn
