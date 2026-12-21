@@ -26,6 +26,8 @@ jobs:
           root="inspect-source/Game-sharika1-monkey-greedy"
           echo "### settlement service"
           sed -n '1,240p' "$root/engine/settlement-service.mjs"
+          echo "### D1 hosted round store"
+          sed -n '1,240p' "$root/engine/d1-hosted-round-store.mjs"
           echo "### settlement service tests"
           sed -n '1,260p' "$root/engine/settlement-service.test.mjs"
           echo "### payout action routing test"
