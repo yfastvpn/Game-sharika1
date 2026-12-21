@@ -1,0 +1,87 @@
+name: Repair Monkey Greedy test fixture and verify
+
+on:
+  push:
+    branches:
+      - recovery/audit-and-integration-20261221
+    paths:
+      - '.github/workflows/repair-monkey-greedy-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  repair-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Correct D1-shaped settlement test fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          archive=Path("Game-sharika1-monkey-greedy.zip")
+          work=Path("monkey-greedy-test-fix")
+          work.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              bad=z.testzip()
+              if bad: raise SystemExit(f"ZIP integrity error: {bad}")
+              z.extractall(work)
+          testfile=work/"Game-sharika1-monkey-greedy/engine/settlement-service.test.mjs"
+          source=testfile.read_text()
+          old='if (!rounds.has(row.roundId)) rounds.set(row.roundId, { ...row, request_hash: row.requestHash, status: "reserved", outcome: null });'
+          new='''if (!rounds.has(row.roundId)) rounds.set(row.roundId, {
+                game_slug: row.gameSlug,
+                user_id: row.userId,
+                session_id: "test-session",
+                round_id: row.roundId,
+                stake: row.stake,
+                request_hash: row.requestHash,
+                debit_request_id: row.debitRequestId,
+                credit_request_id: row.creditRequestId,
+                status: "reserved",
+                outcome: null
+              });'''
+          if source.count(old)!=1:
+              raise SystemExit("Expected exactly one camelCase fixture row; refusing to patch")
+          testfile.write_text(source.replace(old,new))
+          with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
+              for p in sorted(work.rglob("*")):
+                  if p.is_file(): z.write(p,p.relative_to(work).as_posix())
+          print("Updated test fixture to match the D1 adapter's decoded snake_case row.")
+          PY
+      - name: Verify ZIP, all JavaScript syntax, and core game tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir verify
+          unzip -t Game-sharika1-monkey-greedy.zip
+          unzip -q Game-sharika1-monkey-greedy.zip -d verify
+          root="verify/Game-sharika1-monkey-greedy"
+          mapfile -t jsfiles < <(find "$root" -type f \( -name '*.js' -o -name '*.mjs' \))
+          for file in "${jsfiles[@]}"; do node --check "$file"; done
+          cd "$root"
+          node --test engine/*.test.mjs worker/four-game-api.test.mjs | tee "$GITHUB_WORKSPACE/core-tests.txt"
+          echo "Syntax checked ${#jsfiles[@]} JavaScript files."
+      - name: Commit verified test fixture repair
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Game-sharika1-monkey-greedy.zip
+          git commit -m "test(monkey-greedy): align settlement fixture with D1 rows"
+          git pull --rebase origin recovery/audit-and-integration-20261221
+          git push origin HEAD:recovery/audit-and-integration-20261221
+      - name: Upload core test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monkey-greedy-core-tests
+          path: core-tests.txt
+          if-no-files-found: warn
