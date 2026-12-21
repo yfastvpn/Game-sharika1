@@ -7,6 +7,7 @@ on:
     paths:
       - 'Game-sharika1-monkey-greedy.zip'
       - '.github/workflows/recovery-audit.yml'
+      - 'RECOVERY_AUDIT_TRIGGER.md'
   workflow_dispatch:
 
 permissions:
