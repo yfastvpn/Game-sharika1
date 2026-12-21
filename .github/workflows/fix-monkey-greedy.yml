@@ -74,4 +74,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Game-sharika1-monkey-greedy.zip
           git commit -m "fix(monkey-greedy): remove unreachable duplicate timer block"
+          git pull --rebase origin recovery/audit-and-integration-20261221
           git push origin HEAD:recovery/audit-and-integration-20261221
