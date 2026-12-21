@@ -45,3 +45,19 @@ For every title, before enabling it in Sharika:
 - test Android WebView responsiveness and touch input.
 
 No production deploy, main-branch change, real-wallet transaction, or live database migration is authorized by this recovery work.
+
+
+## Additional connected-repository scan
+
+- The connected Primary GitHub account also has `soverixnet-design/StreamPlay-Rebuild`. Its README and `docs/FOUR_GAME_ENGINE.md` describe a clean-room, virtual-credit-only prototype with four baseline games: Crash, European Roulette, Greedy Baby, and Fruit Machine. These are not the same as a verified 18-game source package; no evidence connects that repository's four baselines to the owner's 18 named titles. Its main branch was not modified.
+- A public repository `mohsinasif765-dotcom/api-games` contains 18 game page routes, including Greedy Lion, Euro Roulette, Lucky77 variants, and Teen Patti. It is owned by a different GitHub account, and its README is a generic Next.js scaffold. Ownership, authorization, and license to reuse its code/assets are unverified. It is therefore excluded from recovery and integration; no code or assets were copied.
+- Searches across both connected GitHub accounts for the exact 18-game archive names and distinctive slugs did not locate the missing archive or matching source files.
+
+## Monkey Greedy test findings
+
+- The initial source syntax defect was fixed in the recovery ZIP.
+- The first focused settlement test failures were caused by a test double returning camelCase fields, unlike the actual D1 adapter's decoded snake_case row. A guarded test-fixture repair was added.
+- The next test run exposed a real floating-point boundary issue in the Crash multiplier rounding: a mathematically exact 4.95 case evaluated as 4.94. A small epsilon correction has been added to the verification workflow; the rerun is pending.
+- The ZIP's broad worker routing test expects at least ten payout-enabled game workers. The Monkey Greedy archive alone does not contain that many; this is evidence of incomplete multi-game integration coverage, not proof that the other 17 games are present.
+
+No production deployment, main-branch modification, live wallet transaction, or production database change was made.
