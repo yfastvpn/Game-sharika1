@@ -57,7 +57,7 @@ No production deploy, main-branch change, real-wallet transaction, or live datab
 
 - The initial source syntax defect was fixed in the recovery ZIP.
 - The first focused settlement test failures were caused by a test double returning camelCase fields, unlike the actual D1 adapter's decoded snake_case row. A guarded test-fixture repair was added.
-- The next test run exposed a real floating-point boundary issue in the Crash multiplier rounding: a mathematically exact 4.95 case evaluated as 4.94. A small epsilon correction has been added to the verification workflow; the rerun is pending.
-- The ZIP's broad worker routing test expects at least ten payout-enabled game workers. The Monkey Greedy archive alone does not contain that many; this is evidence of incomplete multi-game integration coverage, not proof that the other 17 games are present.
+- The next test run exposed a real floating-point boundary issue in Crash multiplier rounding: a mathematically exact 4.95 case evaluated as 4.94. The rounding was corrected with a small epsilon guard.
+- After the fixture and rounding corrections, ZIP integrity passed, all 27 JavaScript files passed syntax checks, and all 34 core engine/API tests passed. The separate broad worker-routing audit still reports that it cannot find the expected ten payout-enabled game workers in this archive; multi-game integration coverage remains incomplete.
 
 No production deployment, main-branch modification, live wallet transaction, or production database change was made.
