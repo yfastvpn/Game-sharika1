@@ -1,0 +1,79 @@
+name: Fix Monkey Greedy duplicate timer declaration
+
+on:
+  push:
+    branches:
+      - recovery/audit-and-integration-20261221
+    paths:
+      - '.github/workflows/fix-monkey-greedy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout recovery branch
+        uses: actions/checkout@v4
+      - name: Patch unreachable demo-only timer block inside archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile, tempfile, os
+          archive = Path("Game-sharika1-monkey-greedy.zip")
+          work = Path("monkey-greedy-fix-work")
+          work.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt ZIP member: {bad}")
+              z.extractall(work)
+          target = work / "Game-sharika1-monkey-greedy/public/games/monkey-greedy/game.js"
+          source = target.read_text()
+          marker = "async function newRound(){"
+          start_fn = source.find(marker)
+          if start_fn < 0:
+              raise SystemExit("newRound() not found; refusing to modify archive")
+          start = source.find(' bets.length=0;update();currentRoundId=null;currentBetVersion=0;phase="opening";', start_fn)
+          second_round = source.find('  $("#round").textContent=String(Number($("#round").textContent||0)+1);', start)
+          if start < 0 or second_round < 0:
+              raise SystemExit("Expected newRound timer/demo block not found; refusing to modify archive")
+          old_block = source[start:second_round]
+          if 'DEMO BETTING' not in old_block or 'let lastLeft=-1' not in old_block or 'return;' not in old_block:
+              raise SystemExit("Unexpected block contents; refusing to modify archive")
+          replacement = ' bets.length=0;update();currentRoundId=null;currentBetVersion=0;phase="opening";$("#wheel").classList.remove("spinning");\n'
+          source = source[:start] + replacement + source[second_round:]
+          target.write_text(source)
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+              for p in sorted(work.rglob("*")):
+                  if p.is_file():
+                      z.write(p, p.relative_to(work).as_posix())
+          print("Patched only the unreachable demo-only branch in newRound().")
+          PY
+      - name: Verify archive and JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p verify
+          unzip -t Game-sharika1-monkey-greedy.zip
+          unzip -q Game-sharika1-monkey-greedy.zip -d verify
+          target="verify/Game-sharika1-monkey-greedy/public/games/monkey-greedy/game.js"
+          node --check "$target"
+          mapfile -t jsfiles < <(find verify -type f \( -name '*.js' -o -name '*.mjs' \))
+          for file in "${jsfiles[@]}"; do node --check "$file"; done
+          echo "Syntax OK for ${#jsfiles[@]} JS files."
+      - name: Commit verified archive to recovery branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Game-sharika1-monkey-greedy.zip
+          git commit -m "fix(monkey-greedy): remove unreachable duplicate timer block"
+          git push origin HEAD:recovery/audit-and-integration-20261221
