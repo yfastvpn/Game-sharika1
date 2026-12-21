@@ -1,0 +1,36 @@
+name: Inspect 18-game recovery blockers
+
+on:
+  push:
+    branches:
+      - recovery/audit-and-integration-20261221
+    paths:
+      - '.github/workflows/inspect-settlement-failures.yml'
+      - 'RECOVERY_AUDIT_TRIGGER.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract current Monkey Greedy source and inspect failing tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir inspect-source
+          unzip -q Game-sharika1-monkey-greedy.zip -d inspect-source
+          root="inspect-source/Game-sharika1-monkey-greedy"
+          echo "### settlement service"
+          sed -n '1,240p' "$root/engine/settlement-service.mjs"
+          echo "### settlement service tests"
+          sed -n '1,260p' "$root/engine/settlement-service.test.mjs"
+          echo "### payout action routing test"
+          sed -n '1,180p' "$root/worker/settlement-action-routing.test.js"
+          echo "### test run summary"
+          cd "$root"
+          node --test engine/settlement-service.test.mjs worker/settlement-action-routing.test.js 2>&1 | tee /tmp/focused-tests.txt || true
+          tail -n 120 /tmp/focused-tests.txt
